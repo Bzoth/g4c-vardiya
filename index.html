@@ -33,10 +33,32 @@
   #ekleBtn:active, #kaydetBtn:not(:disabled):active { transform: translate(2px, 2px); box-shadow: none; }
   button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
   #palet { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 7px; }
-  main { flex: 1; overflow: auto; padding: 20px 22px 90px; display: grid; grid-template-columns: repeat(3, minmax(240px, 1fr)); gap: 18px; align-items: start; }
+  main { flex: 1; overflow: auto; padding: 20px 22px 90px; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; align-items: start; }
   .gun { position: relative; background: var(--surface); border: 2px solid var(--kenar); border-top: 3px solid var(--red); border-radius: 6px; padding: 12px; box-shadow: 4px 4px 0 var(--golge); }
   .gun h3 { margin: 0 2px 12px; font: 800 italic 24px var(--font-head); color: var(--ink); display: flex; align-items: center; gap: 8px; }
-  .gun h3::before { content: ''; width: 10px; height: 10px; background: var(--red); }
+  .gun h3::before { content: ''; width: 10px; height: 10px; flex: none; background: var(--red); }
+  .gun.serbest { border-top-color: var(--muted); }
+  .gun.serbest h3::before { background: var(--muted); }
+  .sutunDuzenle { margin-left: auto; width: 28px; height: 28px; flex: none; border: 2px solid var(--kenar); border-radius: 4px; background: var(--surface-2); color: var(--ink); font-size: 14px; cursor: pointer; opacity: 0; }
+  .gun:hover .sutunDuzenle, .sutunDuzenle:focus-visible { opacity: 1; }
+  .sutunDuzenle:hover { background: var(--red); border-color: var(--red); color: #fff; }
+  .kart .gunler { display: none; }
+  body.gunlerAcik .kart .gunler { display: inline-flex; }
+  .aracBtn { margin-left: auto; background: var(--surface-2); border: 2px solid var(--kenar); color: var(--ink); border-radius: 4px; padding: 6px 12px; font: 700 13px var(--font-head); cursor: pointer; }
+  .aracBtn[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+  #yapiDialog { width: min(420px, 94vw); }
+  #yapiDialog h3 { margin: 0 0 12px; font: 800 italic 20px var(--font-head); color: var(--ink); }
+  #yapiDialog label { display: block; margin: 10px 0 6px; font: 700 12px var(--font-head); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  #isListesi { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+  #isListesi li { display: flex; gap: 6px; align-items: center; }
+  #isListesi .sil { flex: none; width: 34px; height: 38px; border: 2px solid var(--kenar); border-radius: 4px; background: var(--surface-2); color: var(--ink); font-size: 16px; cursor: pointer; }
+  #isListesi .sil:hover { background: var(--red); border-color: var(--red); color: #fff; }
+  #isEkle { margin-top: 8px; width: 100%; padding: 8px; border: 2px dashed var(--kenar); border-radius: 4px; background: transparent; color: var(--ink); font: 700 13px var(--font-head); cursor: pointer; }
+  #isEkle:hover { border-color: var(--red); color: var(--red); }
+  .dialogAlt { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .dialogAlt button { padding: 8px 16px; border-radius: 4px; font: 700 14px var(--font-head); cursor: pointer; border: 2px solid var(--kenar); background: var(--surface-2); color: var(--ink); }
+  .dialogAlt .ana { background: var(--red); border-color: var(--red); color: #fff; }
+  .dialogAlt button:disabled { opacity: .5; cursor: default; }
   .gun.kilitli > *:not(.kilit) { opacity: .25; }
   .kilit { display: none; position: absolute; inset: 0; border-radius: 4px; background: repeating-linear-gradient(-45deg, rgba(227,44,51,.22) 0 10px, rgba(227,44,51,.06) 10px 20px); color: #ff5a60; font: 800 italic 17px var(--font-head); text-align: center; padding: 90px 16px 0; pointer-events: none; z-index: 2; }
   .gun.kilitli .kilit { display: block; }
@@ -82,6 +104,7 @@
 <div class="bar">
   <h1><svg class="bug" viewBox="-0.5 -0.6 10 10" aria-hidden="true"><g fill="#f3f3f1"><rect x="4.15" y="-0.3" width="0.7" height="0.7" transform="rotate(45 4.5 0.05)"/><rect x="1" y="1" width="1" height="1"/><rect x="3" y="1" width="1" height="1"/><rect x="4" y="1" width="1" height="1"/><rect x="5" y="1" width="1" height="1"/><rect x="7" y="1" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="1" y="3" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="1" y="4" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="7" y="7" width="1" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="6" y="8" width="1" height="1"/></g><rect x="2" y="4" width="1" height="1" fill="#e32c33"/><rect x="6" y="4" width="1" height="1" fill="#e32c33"/></svg><span class="logo" aria-label="BUG Zone"><span class="b">bug</span><span class="z">ZONE</span><span class="n">.</span></span><span class="baslik">G4C Vardiya</span></h1>
   <span class="term">4–6 Aralık 2026</span>
+  <button id="gunBtn" class="aracBtn" aria-pressed="false" title="Kişilerin gelebileceği günleri kartlarda göster">4·5·6 Günler</button>
 </div>
 <div class="govde">
 <aside>
@@ -97,6 +120,15 @@
 <dialog id="arama">
   <input id="aramaInput" placeholder="Kişi ara…" autocomplete="off" aria-label="Kişi ara">
   <ul id="sonuc"></ul>
+</dialog>
+<dialog id="yapiDialog" aria-labelledby="yapiBaslik">
+  <h3 id="yapiBaslik">Sütunu düzenle</h3>
+  <label for="sutunAd">Sütun adı</label>
+  <input id="sutunAd" maxlength="40" autocomplete="off">
+  <label>Görevler</label>
+  <ul id="isListesi"></ul>
+  <button id="isEkle" type="button">+ Görev ekle</button>
+  <div class="dialogAlt"><button id="yapiIptal" type="button">İptal</button><button id="yapiKaydetBtn" class="ana" type="button">Kaydet</button></div>
 </dialog>
 <div class="kaydetCubuk" id="cubuk">
   <span id="kaydetBilgi" role="status"></span>
@@ -200,7 +232,7 @@ function kartEl(k) {
   el.addEventListener('dragstart', e => {
     surukle = k; e.dataTransfer.setData('text/plain', k.id); e.dataTransfer.effectAllowed = 'move';
     document.querySelectorAll('.gun').forEach(c => {
-      if (!musait(k.ad, +c.dataset.g)) { c.classList.add('kilitli'); c.querySelector('.kilit').textContent = `🔒 ${k.ad} bu gün gelemiyor`; }
+      if (c.dataset.g !== '' && !musait(k.ad, +c.dataset.g)) { c.classList.add('kilitli'); c.querySelector('.kilit').textContent = `🔒 ${k.ad} bu gün gelemiyor`; }
     });
   });
   el.addEventListener('dragend', () => {
@@ -247,27 +279,32 @@ function hedefYap(el) {
   });
 }
 
+let panoImza = '';
 function panoKur() {
   const pano = $('#pano');
-  S.gunler.forEach((g, gi) => {
+  pano.textContent = '';
+  S.sutunlar.forEach(sut => {
     const c = document.createElement('section');
-    c.className = 'gun'; c.dataset.g = gi;
-    c.innerHTML = `<div class="kilit"></div><h3></h3>`;
-    c.querySelector('h3').textContent = g;
-    S.isler.forEach((is, ii) => {
+    c.className = 'gun' + (sut.gun == null ? ' serbest' : ''); c.dataset.g = sut.gun == null ? '' : sut.gun;
+    c.innerHTML = `<div class="kilit"></div><h3><span></span><button class="sutunDuzenle" title="Sütunu düzenle">✎</button></h3>`;
+    c.querySelector('h3 span').textContent = sut.ad;
+    const btn = c.querySelector('.sutunDuzenle');
+    btn.setAttribute('aria-label', sut.ad + ' sütununu düzenle');
+    btn.onclick = () => yapiAc(sut);
+    sut.isler.forEach(is => {
       const b = document.createElement('div');
-      b.className = 'is'; b.dataset.yer = gi + '|' + ii;
+      b.className = 'is'; b.dataset.yer = sut.id + '|' + is.id;
       b.innerHTML = `<h4><span></span><small></small></h4><div class="kartlar"></div>`;
-      b.querySelector('h4 span').textContent = is;
+      b.querySelector('h4 span').textContent = is.ad;
       hedefYap(b); c.appendChild(b);
     });
     pano.appendChild(c);
   });
-  hedefYap($('#palet'));
 }
 
 function ciz() {
-  if (!$('#pano').children.length) panoKur();
+  const imza = JSON.stringify(S.sutunlar);
+  if (imza !== panoImza) { panoImza = imza; panoKur(); }
   const sirali = [...S.kartlar].sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
   const palet = $('#palet');
   palet.querySelectorAll('.kart').forEach(e => e.remove());
@@ -291,6 +328,56 @@ function yenile() {
   });
 }
 
+// Sütun düzenleme: ad, görevleri yeniden adlandır / ekle / sil. Herkes için ortak, hemen kaydedilir.
+let yapiSutun = null;
+function isSatiri(is) {
+  const li = document.createElement('li');
+  li.dataset.id = is.id || '';
+  li.innerHTML = '<input maxlength="40" autocomplete="off"><button class="sil" type="button">×</button>';
+  const inp = li.querySelector('input');
+  inp.value = is.ad || ''; inp.placeholder = 'Görev adı'; inp.setAttribute('aria-label', 'Görev adı');
+  li.querySelector('.sil').setAttribute('aria-label', (is.ad || 'Yeni görev') + ' görevini sil');
+  li.querySelector('.sil').onclick = () => li.remove();
+  return li;
+}
+function yapiAc(sut) {
+  yapiSutun = sut;
+  $('#yapiBaslik').textContent = sut.ad + ' · düzenle';
+  $('#sutunAd').value = sut.ad;
+  const ul = $('#isListesi'); ul.textContent = '';
+  sut.isler.forEach(is => ul.appendChild(isSatiri(is)));
+  $('#yapiKaydetBtn').disabled = false; $('#yapiKaydetBtn').textContent = 'Kaydet';
+  $('#yapiDialog').showModal(); $('#sutunAd').focus();
+}
+$('#isEkle').onclick = () => { const li = isSatiri({}); $('#isListesi').appendChild(li); li.querySelector('input').focus(); };
+$('#yapiIptal').onclick = () => $('#yapiDialog').close();
+$('#yapiKaydetBtn').onclick = () => {
+  const sut = yapiSutun;
+  const isler = [...$('#isListesi').children].map(li => ({ id: li.dataset.id, ad: li.querySelector('input').value.trim() })).filter(x => x.ad);
+  const ad = $('#sutunAd').value.trim();
+  if (!ad) return toast('Sütun adı boş olamaz.');
+  if (!isler.length) return toast('En az bir görev olmalı.');
+  const kalan = new Set(isler.map(x => x.id));
+  const silinen = sut.isler.filter(x => !kalan.has(x.id));
+  const etkilenen = S.kartlar.filter(k => silinen.some(x => k.yer === sut.id + '|' + x.id));
+  if (etkilenen.length && !confirm(`Silinen görevlerde ${etkilenen.length} kişi var (${etkilenen.map(k => k.ad).join(', ')}). Palete dönecekler. Devam edilsin mi?`)) return;
+  $('#yapiKaydetBtn').disabled = true; $('#yapiKaydetBtn').textContent = 'Kaydediliyor…';
+  kayitNo++;
+  sunucu('yapiKaydet', sut.id, { ad, isler }).then(s => {
+    etkilenen.forEach(k => { degisen.delete(k.id); });  // silinen göreve yerelde taşınmış kartlar da palete döner
+    $('#yapiDialog').close(); uygula(s); toast(`${ad} güncellendi.`);
+  }).catch(h => { toast('Kaydedilemedi: ' + (h.message || h)); $('#yapiKaydetBtn').disabled = false; $('#yapiKaydetBtn').textContent = 'Kaydet'; });
+};
+
+// 4·5·6 gün rozetleri yalnızca görünüm; kilit her durumda çalışır. Tercih bu tarayıcıda hatırlanır.
+function gunGoster(acik) {
+  document.body.classList.toggle('gunlerAcik', acik);
+  $('#gunBtn').setAttribute('aria-pressed', String(acik));
+  localStorage.setItem('gunlerAcik', acik ? '1' : '');
+}
+gunGoster(localStorage.getItem('gunlerAcik') === '1');
+$('#gunBtn').onclick = () => gunGoster(!document.body.classList.contains('gunlerAcik'));
+
 // + : tabandan arama
 function sonuclar() {
   const q = kucuk($('#aramaInput').value.trim());
@@ -312,6 +399,7 @@ $('#ekleBtn').onclick = () => {
 $('#aramaInput').oninput = sonuclar;
 $('#arama').addEventListener('click', e => { if (e.target.id === 'arama') e.target.close(); });
 
+hedefYap($('#palet'));
 $('#kaydetBtn').onclick = kaydetBas;
 $('#vazgecBtn').onclick = vazgec;
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); kaydetBas(); } });
@@ -319,7 +407,7 @@ addEventListener('beforeunload', e => { if (degisiklikSayisi()) { e.preventDefau
 
 yenile();
 // Başkalarının değişikliklerini görmek için; sürükleme sırasında ya da kayıt beklerken yenilemez.
-setInterval(() => { if (S && !surukle && !bekleyen && !duzenleniyor && !$('#arama').open) yenile(); }, 10000);
+setInterval(() => { if (S && !surukle && !bekleyen && !duzenleniyor && !$('#arama').open && !$('#yapiDialog').open) yenile(); }, 10000);
 </script>
 </body>
 </html>
