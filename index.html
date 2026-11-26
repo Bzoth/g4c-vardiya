@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BUG Lab · G4C Vardiya</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Atkinson+Hyperlegible+Next:wght@400..700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; --bg: #1a1818; --surface: #221f1f; --surface-2: #2a2626; --line: #332e2d; --line-strong: #463f3d;
+    --text: #e3ddd8; --text-strong: #f3eeea; --muted: #a69d97; --gold: #dcaf24; --ok-bg: #20372a; --ok-fg: #8fdcaa;
+    --font-ui: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif; --font-head: 'Chakra Petch', system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 var(--font-ui); background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; }
+  .bar { flex: none; height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+  .bar h1 { margin: 0; font: 600 18px var(--font-head); display: flex; align-items: center; gap: 8px; color: var(--text-strong); }
+  .bar .bug { width: 26px; height: 26px; color: var(--gold); }
+  .bar .lab { color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+  .bar .term { font: 500 12px var(--font-head); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px 8px; }
+  .govde { flex: 1; display: flex; min-height: 0; }
+  aside { width: 250px; flex: none; background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  aside header { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px; border-bottom: 1px solid var(--line); }
+  aside h2 { margin: 0; font: 600 16px var(--font-head); color: var(--text-strong); }
+  aside h2 small { color: var(--muted); font-weight: 500; }
+  #ekleBtn { width: 32px; height: 32px; border-radius: 8px; border: 0; background: var(--gold); color: #1a1818; font: 700 20px var(--font-head); cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #eef1f6; outline-offset: 2px; }
+  #palet { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  main { flex: 1; overflow: auto; padding: 18px 20px; display: grid; grid-template-columns: repeat(3, minmax(240px, 1fr)); gap: 16px; align-items: start; }
+  .gun { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .gun h3 { margin: 2px 4px 12px; font: 600 20px var(--font-head); color: var(--text-strong); }
+  .gun.kilitli > *:not(.kilit) { opacity: .3; }
+  .kilit { display: none; position: absolute; inset: 0; border-radius: 10px; background: rgba(26, 24, 24, .6); color: var(--text-strong); font: 600 15px var(--font-head); text-align: center; padding: 80px 16px 0; pointer-events: none; z-index: 2; }
+  .gun.kilitli .kilit { display: block; }
+  .is { background: var(--surface-2); border-radius: 8px; padding: 8px; margin-bottom: 8px; min-height: 66px; border: 2px dashed transparent; }
+  .is h4 { margin: 0 0 6px; font: 600 13px var(--font-head); color: var(--gold); display: flex; justify-content: space-between; text-transform: uppercase; letter-spacing: .03em; }
+  .is h4 small { color: var(--muted); }
+  .is .kartlar { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+  .hedef { border-color: var(--gold) !important; background: #2f2a1c; }
+  .kart { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; background: var(--bg); color: var(--text-strong); border: 1px solid var(--line-strong); border-radius: 6px; cursor: grab; user-select: none; }
+  #palet .kart { justify-content: space-between; }
+  .kart:hover { border-color: var(--muted); }
+  .kart:active { cursor: grabbing; }
+  .gunler { display: inline-flex; gap: 2px; }
+  .gunler i { font: 600 10px/15px var(--font-head); font-style: normal; width: 15px; height: 15px; text-align: center; border-radius: 3px; background: var(--ok-bg); color: var(--ok-fg); }
+  .gunler i.yok { background: transparent; color: #5c5452; text-decoration: line-through; }
+  #paletBos { color: var(--muted); text-align: center; padding: 20px 6px; display: none; }
+  dialog { border: 1px solid var(--line-strong); border-radius: 10px; padding: 16px; width: min(360px, 92vw); background: var(--surface); color: var(--text); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog input { width: 100%; padding: 9px 10px; font: 14px var(--font-ui); background: var(--bg); color: var(--text-strong); border: 1px solid var(--line-strong); border-radius: 8px; }
+  #sonuc { list-style: none; margin: 10px 0 0; padding: 0; max-height: 300px; overflow-y: auto; }
+  #sonuc button { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 0; background: none; color: var(--text-strong); border-radius: 6px; cursor: pointer; font: inherit; text-align: left; }
+  #sonuc button:hover { background: var(--surface-2); }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text-strong); color: var(--bg); padding: 10px 16px; border-radius: 8px; display: none; z-index: 10; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1><svg class="bug" viewBox="-0.3 -2 8.6 9.3" aria-hidden="true"><g fill="currentColor"><path d="M4 -1.9 4.7 -1.2 4 -0.5 3.3 -1.2Z M4 -0.5 4.7 0.2 4 0.9 3.3 0.2Z"/><rect x="0" y="0" width="1" height="1"/><rect x="7" y="0" width="1" height="1"/><rect x="1" y="1" width="1" height="1"/><rect x="3" y="1" width="2" height="1"/><rect x="6" y="1" width="1" height="1"/><rect x="2" y="2" width="4" height="1"/><rect x="1" y="3" width="6" height="1"/><path fill-rule="evenodd" d="M0 4H8V6H0Z M2 4V5H3V4Z M5 4V5H6V4Z"/><rect x="2" y="6" width="1" height="1"/><rect x="5" y="6" width="1" height="1"/></g></svg><span class="lab">BUG Lab</span> G4C Vardiya</h1>
+  <span class="term">4–6 Aralık 2026</span>
+</div>
+<div class="govde">
+<aside>
+  <header>
+    <h2>Kişiler <small id="sayac"></small></h2>
+    <button id="ekleBtn" title="Tabandan kişi ekle" aria-label="Tabandan kişi ekle">+</button>
+  </header>
+  <div id="palet" data-yer="palet"><div id="paletBos">Herkes bir göreve atandı.</div></div>
+</aside>
+<main id="pano"></main>
+</div>
+
+<dialog id="arama">
+  <input id="aramaInput" placeholder="Kişi ara…" autocomplete="off" aria-label="Kişi ara">
+  <ul id="sonuc"></ul>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+let S = null, surukle = null, bekleyen = 0;
+const $ = s => document.querySelector(s);
+const kucuk = s => s.toLocaleLowerCase('tr');
+
+// Apps Script içinde google.script.run, GitHub Pages'te aynı sunucuya fetch.
+const API = 'https://script.google.com/macros/s/AKfycbz9QDHIqrpYjswQWWmTKb7sF4x8lFabhPvcK87Rb6giP3acT0x9glp-XrZ7RU0hjRCB/exec';
+function sunucu(fn, ...args) {
+  bekleyen++;
+  const p = window.google && google.script
+    ? new Promise((ok, hata) => google.script.run.withSuccessHandler(ok).withFailureHandler(hata)[fn](...args))
+    : fetch(fn === 'getState' ? API + '?api=1' : API, fn === 'getState' ? {} : { method: 'POST', body: JSON.stringify({ fn, args }) })
+        .then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.hata); return j.data; });
+  return p.finally(() => bekleyen--);
+}
+
+function toast(m) {
+  const t = $('#toast'); t.textContent = m; t.style.display = 'block';
+  clearTimeout(toast.z); toast.z = setTimeout(() => t.style.display = 'none', 3500);
+}
+
+function kisi(ad) { return S.kisiler.find(k => k.ad === ad); }
+function musait(ad, g) { const p = kisi(ad); return !p || !p.gun.some(Boolean) || p.gun[g]; }
+
+function gunRozeti(ad) {
+  const p = kisi(ad); if (!p || !p.gun.some(Boolean)) return '';
+  return '<span class="gunler">' + S.gunler.map((g, i) =>
+    `<i class="${p.gun[i] ? '' : 'yok'}" title="${g}${p.gun[i] ? '' : ': gelemiyor'}">${g.split(' ')[0]}</i>`).join('') + '</span>';
+}
+
+function kartEl(k) {
+  const el = document.createElement('div');
+  el.className = 'kart'; el.draggable = true; el.dataset.id = k.id;
+  el.innerHTML = `<span></span>${gunRozeti(k.ad)}`;
+  el.firstChild.textContent = k.ad;
+  el.addEventListener('dragstart', e => {
+    surukle = k; e.dataTransfer.setData('text/plain', k.id); e.dataTransfer.effectAllowed = 'move';
+    document.querySelectorAll('.gun').forEach(c => {
+      if (!musait(k.ad, +c.dataset.g)) { c.classList.add('kilitli'); c.querySelector('.kilit').textContent = `🔒 ${k.ad} bu gün gelemiyor`; }
+    });
+  });
+  el.addEventListener('dragend', () => {
+    surukle = null;
+    document.querySelectorAll('.kilitli, .hedef').forEach(c => c.classList.remove('kilitli', 'hedef'));
+  });
+  return el;
+}
+
+function hedefYap(el) {
+  const izinli = () => { const g = el.closest('.gun'); return surukle && !(g && g.classList.contains('kilitli')); };
+  el.addEventListener('dragover', e => { if (izinli()) { e.preventDefault(); el.classList.add('hedef'); } });
+  el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) el.classList.remove('hedef'); });
+  el.addEventListener('drop', e => {
+    e.preventDefault(); el.classList.remove('hedef');
+    if (!izinli()) return;
+    const kart = surukle, yer = el.dataset.yer;
+    if (kart.yer === yer) return;
+    kart.yer = yer; ciz();  // önce ekranda taşı, sonra kaydet
+    sunucu('tasi', kart.id, yer).then(s => { S = s; ciz(); }).catch(h => { toast(h.message || h); yenile(); });
+  });
+}
+
+function panoKur() {
+  const pano = $('#pano');
+  S.gunler.forEach((g, gi) => {
+    const c = document.createElement('section');
+    c.className = 'gun'; c.dataset.g = gi;
+    c.innerHTML = `<div class="kilit"></div><h3></h3>`;
+    c.querySelector('h3').textContent = g;
+    S.isler.forEach((is, ii) => {
+      const b = document.createElement('div');
+      b.className = 'is'; b.dataset.yer = gi + '|' + ii;
+      b.innerHTML = `<h4><span></span><small></small></h4><div class="kartlar"></div>`;
+      b.querySelector('h4 span').textContent = is;
+      hedefYap(b); c.appendChild(b);
+    });
+    pano.appendChild(c);
+  });
+  hedefYap($('#palet'));
+}
+
+function ciz() {
+  if (!$('#pano').children.length) panoKur();
+  const sirali = [...S.kartlar].sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+  const palet = $('#palet');
+  palet.querySelectorAll('.kart').forEach(e => e.remove());
+  document.querySelectorAll('.is .kartlar').forEach(e => e.textContent = '');
+  let n = 0;
+  sirali.forEach(k => {
+    const kutu = k.yer === 'palet' ? null : document.querySelector(`.is[data-yer="${k.yer}"] .kartlar`);
+    if (kutu) kutu.appendChild(kartEl(k)); else { palet.appendChild(kartEl(k)); n++; }
+  });
+  document.querySelectorAll('.is').forEach(b => { const c = b.querySelectorAll('.kart').length; b.querySelector('small').textContent = c || ''; });
+  $('#sayac').textContent = `(${n})`;
+  $('#paletBos').style.display = n ? 'none' : 'block';
+}
+
+function yenile() {
+  return sunucu('getState').then(s => { S = s; ciz(); }).catch(h => toast(h.message || h));
+}
+
+// + : tabandan arama
+function sonuclar() {
+  const q = kucuk($('#aramaInput').value.trim());
+  const ul = $('#sonuc'); ul.textContent = '';
+  S.kisiler.filter(k => kucuk(k.ad).includes(q)).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')).forEach(k => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.innerHTML = `<span></span>${gunRozeti(k.ad)}`; b.firstChild.textContent = k.ad;
+    b.onclick = () => {
+      $('#arama').close();
+      sunucu('ekle', k.ad).then(s => { S = s; ciz(); toast(`${k.ad} listeye bir kez daha eklendi.`); }).catch(h => toast(h.message || h));
+    };
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+$('#ekleBtn').onclick = () => { $('#aramaInput').value = ''; sonuclar(); $('#arama').showModal(); $('#aramaInput').focus(); };
+$('#aramaInput').oninput = sonuclar;
+$('#arama').addEventListener('click', e => { if (e.target.id === 'arama') e.target.close(); });
+
+yenile();
+// Başkalarının değişikliklerini görmek için; sürükleme sırasında ya da kayıt beklerken yenilemez.
+setInterval(() => { if (!surukle && !bekleyen && !$('#arama').open) yenile(); }, 15000);
+</script>
+</body>
+</html>
