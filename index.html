@@ -81,15 +81,16 @@ let S = null, surukle = null, bekleyen = 0;
 const $ = s => document.querySelector(s);
 const kucuk = s => s.toLocaleLowerCase('tr');
 
-// Apps Script içinde google.script.run, GitHub Pages'te aynı sunucuya fetch.
+// Veriler Google Apps Script'te; anahtar yalnızca paylaşılan linkin #k= kısmında durur (sunucuya URL'yle gitmez, repoda yok).
 const API = 'https://script.google.com/macros/s/AKfycbz9QDHIqrpYjswQWWmTKb7sF4x8lFabhPvcK87Rb6giP3acT0x9glp-XrZ7RU0hjRCB/exec';
+const K = new URLSearchParams(location.hash.slice(1)).get('k') || '';
 function sunucu(fn, ...args) {
   bekleyen++;
-  const p = window.google && google.script
-    ? new Promise((ok, hata) => google.script.run.withSuccessHandler(ok).withFailureHandler(hata)[fn](...args))
-    : fetch(fn === 'getState' ? API + '?api=1' : API, fn === 'getState' ? {} : { method: 'POST', body: JSON.stringify({ fn, args }) })
-        .then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.hata); return j.data; });
-  return p.finally(() => bekleyen--);
+  const istek = fn === 'getState'
+    ? fetch(API + '?k=' + encodeURIComponent(K))
+    : fetch(API, { method: 'POST', body: JSON.stringify({ k: K, fn, args }) });
+  return istek.then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.hata); return j.data; })
+    .finally(() => bekleyen--);
 }
 
 function toast(m) {
@@ -174,7 +175,10 @@ function ciz() {
 }
 
 function yenile() {
-  return sunucu('getState').then(s => { S = s; ciz(); }).catch(h => toast(h.message || h));
+  return sunucu('getState').then(s => { S = s; ciz(); }).catch(h => {
+    if (S) return toast(h.message || h);
+    $('#pano').textContent = (h.message || h) + ' Bu sayfayı yalnızca paylaşılan tam linkle açabilirsin.';  // ilk yükleme: veri yok
+  });
 }
 
 // + : tabandan arama
@@ -191,13 +195,14 @@ function sonuclar() {
     li.appendChild(b); ul.appendChild(li);
   });
 }
-$('#ekleBtn').onclick = () => { $('#aramaInput').value = ''; sonuclar(); $('#arama').showModal(); $('#aramaInput').focus(); };
+$('#ekleBtn').onclick = () => {
+  if (!S) return; $('#aramaInput').value = ''; sonuclar(); $('#arama').showModal(); $('#aramaInput').focus(); };
 $('#aramaInput').oninput = sonuclar;
 $('#arama').addEventListener('click', e => { if (e.target.id === 'arama') e.target.close(); });
 
 yenile();
 // Başkalarının değişikliklerini görmek için; sürükleme sırasında ya da kayıt beklerken yenilemez.
-setInterval(() => { if (!surukle && !bekleyen && !$('#arama').open) yenile(); }, 15000);
+setInterval(() => { if (S && !surukle && !bekleyen && !$('#arama').open) yenile(); }, 15000);
 </script>
 </body>
 </html>
