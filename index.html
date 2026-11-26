@@ -51,7 +51,15 @@
   #sonuc { list-style: none; margin: 10px 0 0; padding: 0; max-height: 300px; overflow-y: auto; }
   #sonuc button { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 0; background: none; color: var(--text-strong); border-radius: 6px; cursor: pointer; font: inherit; text-align: left; }
   #sonuc button:hover { background: var(--surface-2); }
-  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text-strong); color: var(--bg); padding: 10px 16px; border-radius: 8px; display: none; z-index: 10; font-weight: 600; }
+  main { padding-bottom: 90px; }
+  .kart.degisti { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); }
+  .kaydetCubuk { position: fixed; right: 20px; bottom: 16px; display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; padding: 10px 12px 10px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.45); z-index: 5; }
+  #kaydetBilgi { color: var(--muted); }
+  .kaydetCubuk.var #kaydetBilgi { color: var(--text-strong); font-weight: 600; }
+  #kaydetBtn { background: var(--gold); color: #1a1818; border: 0; border-radius: 8px; padding: 8px 18px; font: 700 14px var(--font-head); cursor: pointer; }
+  #kaydetBtn:disabled { background: var(--surface-2); color: var(--muted); cursor: default; }
+  #vazgecBtn { background: none; border: 1px solid var(--line-strong); color: var(--text); border-radius: 8px; padding: 7px 12px; font: 600 13px var(--font-head); cursor: pointer; }
+  #toast { position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); background: var(--text-strong); color: var(--bg); padding: 10px 16px; border-radius: 8px; display: none; z-index: 10; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -74,11 +82,19 @@
   <input id="aramaInput" placeholder="Kişi ara…" autocomplete="off" aria-label="Kişi ara">
   <ul id="sonuc"></ul>
 </dialog>
+<div class="kaydetCubuk" id="cubuk">
+  <span id="kaydetBilgi" role="status"></span>
+  <button id="vazgecBtn" hidden>Vazgeç</button>
+  <button id="kaydetBtn" disabled title="Kaydet (Ctrl+S)">Kaydet</button>
+</div>
 <div id="toast" role="status"></div>
 
 <script>
-let S = null, surukle = null, bekleyen = 0, yazmaNo = 0, kuyruk = Promise.resolve();
-const bekleyenYer = new Map();  // kart id → sunucu onaylayana kadar ekranda tutulacak yer
+let S = null, surukle = null, bekleyen = 0, kayitNo = 0, kaydediliyor = false;
+// Değişiklikler Kaydet'e basılana kadar yalnızca bu tarayıcıda durur.
+const degisen = new Map();   // kart id → kaydedilmemiş yer
+const yeniKart = new Map();  // + ile eklenen, henüz kaydedilmemiş kart id → ad
+let sunucuYer = new Map();   // son okunan kayıtlı yerler (kart eski yerine dönerse değişiklik sayılmaz)
 const $ = s => document.querySelector(s);
 const kucuk = s => s.toLocaleLowerCase('tr');
 
@@ -94,18 +110,44 @@ function sunucu(fn, ...args) {
     .finally(() => bekleyen--);
 }
 
-// Sunucudan gelen durumu, henüz onaylanmamış taşımalarımızı ezmeden uygular.
+// Sunucudaki kayıtlı durumun üstüne bu tarayıcıdaki kaydedilmemiş değişiklikleri koyar.
 function uygula(s) {
-  s.kartlar.forEach(k => { if (bekleyenYer.has(k.id)) k.yer = bekleyenYer.get(k.id); });
+  sunucuYer = new Map(s.kartlar.map(k => [k.id, k.yer]));
+  yeniKart.forEach((ad, id) => { if (!sunucuYer.has(id)) s.kartlar.push({ id, ad, yer: 'palet' }); });
+  s.kartlar.forEach(k => { if (degisen.has(k.id)) k.yer = degisen.get(k.id); });
   S = s; ciz();
 }
 
-// Yazmalar sırayla gider; hızlı arka arkaya taşımalar sunucuya ters sırada ulaşmaz.
-function yaz(fn, ...args) {
-  yazmaNo++;
-  const p = kuyruk.then(() => sunucu(fn, ...args));
-  kuyruk = p.catch(() => {});
-  return p;
+function degisiklikSayisi() { return new Set([...degisen.keys(), ...yeniKart.keys()]).size; }
+
+function cubuk() {
+  const n = degisiklikSayisi();
+  $('#cubuk').classList.toggle('var', n > 0);
+  $('#kaydetBilgi').textContent = kaydediliyor ? 'Kaydediliyor…' : n ? `${n} kaydedilmemiş değişiklik` : 'Tüm değişiklikler kayıtlı';
+  $('#kaydetBtn').disabled = !n || kaydediliyor;
+  $('#vazgecBtn').hidden = !n || kaydediliyor;
+}
+
+// Yalnızca değişen kartlar gider; aynı anda kaydeden başkalarının değişiklikleri ezilmez.
+function kaydetBas() {
+  const tasimalar = [...degisen], yeni = [...yeniKart];
+  if (kaydediliyor || (!tasimalar.length && !yeni.length)) return;
+  kaydediliyor = true; kayitNo++; cubuk();
+  sunucu('kaydet', { tasimalar, yeni }).then(({ durum, reddedilen }) => {
+    tasimalar.forEach(([id, yer]) => { if (degisen.get(id) === yer) degisen.delete(id); });  // kayıt sürerken yeniden taşınanlar kalır
+    yeni.forEach(([id]) => yeniKart.delete(id));
+    uygula(durum);
+    toast(reddedilen.length ? 'Kaydedildi, ama şunlar kaydedilmedi: ' + reddedilen.join(', ') : 'Kaydedildi.');
+  }).catch(h => toast('Kaydedilemedi: ' + (h.message || h) + ' Değişikliklerin duruyor, tekrar dene.'))
+    .finally(() => { kaydediliyor = false; cubuk(); });
+}
+
+function vazgec() {
+  if (!confirm(`${degisiklikSayisi()} kaydedilmemiş değişiklik silinsin mi?`)) return;
+  degisen.clear(); yeniKart.clear();
+  S.kartlar = S.kartlar.filter(k => sunucuYer.has(k.id));
+  S.kartlar.forEach(k => { k.yer = sunucuYer.get(k.id); });
+  ciz();
 }
 
 function toast(m) {
@@ -124,7 +166,7 @@ function gunRozeti(ad) {
 
 function kartEl(k) {
   const el = document.createElement('div');
-  el.className = 'kart'; el.draggable = true; el.dataset.id = k.id;
+  el.className = 'kart' + (degisen.has(k.id) || yeniKart.has(k.id) ? ' degisti' : ''); el.draggable = true; el.dataset.id = k.id;
   el.innerHTML = `<span></span>${gunRozeti(k.ad)}`;
   el.firstChild.textContent = k.ad;
   el.addEventListener('dragstart', e => {
@@ -149,9 +191,9 @@ function hedefYap(el) {
     if (!izinli()) return;
     const kart = surukle, yer = el.dataset.yer;
     if (kart.yer === yer) return;
-    kart.yer = yer; bekleyenYer.set(kart.id, yer); ciz();  // önce ekranda taşı, sonra kaydet
-    const bitti = () => { if (bekleyenYer.get(kart.id) === yer) bekleyenYer.delete(kart.id); };
-    yaz('tasi', kart.id, yer).then(bitti).catch(h => { bitti(); toast(h.message || h); yenile(); });
+    kart.yer = yer;
+    if (yer === sunucuYer.get(kart.id)) degisen.delete(kart.id); else degisen.set(kart.id, yer);
+    ciz();
   });
 }
 
@@ -188,11 +230,12 @@ function ciz() {
   document.querySelectorAll('.is').forEach(b => { const c = b.querySelectorAll('.kart').length; b.querySelector('small').textContent = c || ''; });
   $('#sayac').textContent = `(${n})`;
   $('#paletBos').style.display = n ? 'none' : 'block';
+  cubuk();
 }
 
 function yenile() {
-  const no = yazmaNo;  // bu okuma sürerken yeni bir yazma başladıysa sonucu eskidir, atla
-  return sunucu('getState').then(s => { if (!S || no === yazmaNo) uygula(s); }).catch(h => {
+  const no = kayitNo;  // bu okuma sürerken kayıt yapıldıysa sonucu eskidir, atla
+  return sunucu('getState').then(s => { if (!S || no === kayitNo) uygula(s); }).catch(h => {
     if (S) return toast(h.message || h);
     $('#pano').textContent = (h.message || h) + ' Bu sayfayı yalnızca paylaşılan tam linkle açabilirsin.';  // ilk yükleme: veri yok
   });
@@ -207,7 +250,9 @@ function sonuclar() {
     b.innerHTML = `<span></span>${gunRozeti(k.ad)}`; b.firstChild.textContent = k.ad;
     b.onclick = () => {
       $('#arama').close();
-      yaz('ekle', k.ad).then(s => { uygula(s); toast(`${k.ad} listeye bir kez daha eklendi.`); }).catch(h => toast(h.message || h));
+      const id = 'y' + crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+      yeniKart.set(id, k.ad); S.kartlar.push({ id, ad: k.ad, yer: 'palet' }); ciz();
+      toast(`${k.ad} listeye eklendi. Kaydet'e basmayı unutma.`);
     };
     li.appendChild(b); ul.appendChild(li);
   });
@@ -216,6 +261,11 @@ $('#ekleBtn').onclick = () => {
   if (!S) return; $('#aramaInput').value = ''; sonuclar(); $('#arama').showModal(); $('#aramaInput').focus(); };
 $('#aramaInput').oninput = sonuclar;
 $('#arama').addEventListener('click', e => { if (e.target.id === 'arama') e.target.close(); });
+
+$('#kaydetBtn').onclick = kaydetBas;
+$('#vazgecBtn').onclick = vazgec;
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); kaydetBas(); } });
+addEventListener('beforeunload', e => { if (degisiklikSayisi()) { e.preventDefault(); e.returnValue = ''; } });
 
 yenile();
 // Başkalarının değişikliklerini görmek için; sürükleme sırasında ya da kayıt beklerken yenilemez.
