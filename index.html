@@ -77,7 +77,8 @@
 <div id="toast" role="status"></div>
 
 <script>
-let S = null, surukle = null, bekleyen = 0;
+let S = null, surukle = null, bekleyen = 0, yazmaNo = 0, kuyruk = Promise.resolve();
+const bekleyenYer = new Map();  // kart id → sunucu onaylayana kadar ekranda tutulacak yer
 const $ = s => document.querySelector(s);
 const kucuk = s => s.toLocaleLowerCase('tr');
 
@@ -91,6 +92,20 @@ function sunucu(fn, ...args) {
     : fetch(API, { method: 'POST', body: JSON.stringify({ k: K, fn, args }) });
   return istek.then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.hata); return j.data; })
     .finally(() => bekleyen--);
+}
+
+// Sunucudan gelen durumu, henüz onaylanmamış taşımalarımızı ezmeden uygular.
+function uygula(s) {
+  s.kartlar.forEach(k => { if (bekleyenYer.has(k.id)) k.yer = bekleyenYer.get(k.id); });
+  S = s; ciz();
+}
+
+// Yazmalar sırayla gider; hızlı arka arkaya taşımalar sunucuya ters sırada ulaşmaz.
+function yaz(fn, ...args) {
+  yazmaNo++;
+  const p = kuyruk.then(() => sunucu(fn, ...args));
+  kuyruk = p.catch(() => {});
+  return p;
 }
 
 function toast(m) {
@@ -134,8 +149,9 @@ function hedefYap(el) {
     if (!izinli()) return;
     const kart = surukle, yer = el.dataset.yer;
     if (kart.yer === yer) return;
-    kart.yer = yer; ciz();  // önce ekranda taşı, sonra kaydet
-    sunucu('tasi', kart.id, yer).then(s => { S = s; ciz(); }).catch(h => { toast(h.message || h); yenile(); });
+    kart.yer = yer; bekleyenYer.set(kart.id, yer); ciz();  // önce ekranda taşı, sonra kaydet
+    const bitti = () => { if (bekleyenYer.get(kart.id) === yer) bekleyenYer.delete(kart.id); };
+    yaz('tasi', kart.id, yer).then(bitti).catch(h => { bitti(); toast(h.message || h); yenile(); });
   });
 }
 
@@ -175,7 +191,8 @@ function ciz() {
 }
 
 function yenile() {
-  return sunucu('getState').then(s => { S = s; ciz(); }).catch(h => {
+  const no = yazmaNo;  // bu okuma sürerken yeni bir yazma başladıysa sonucu eskidir, atla
+  return sunucu('getState').then(s => { if (!S || no === yazmaNo) uygula(s); }).catch(h => {
     if (S) return toast(h.message || h);
     $('#pano').textContent = (h.message || h) + ' Bu sayfayı yalnızca paylaşılan tam linkle açabilirsin.';  // ilk yükleme: veri yok
   });
@@ -190,7 +207,7 @@ function sonuclar() {
     b.innerHTML = `<span></span>${gunRozeti(k.ad)}`; b.firstChild.textContent = k.ad;
     b.onclick = () => {
       $('#arama').close();
-      sunucu('ekle', k.ad).then(s => { S = s; ciz(); toast(`${k.ad} listeye bir kez daha eklendi.`); }).catch(h => toast(h.message || h));
+      yaz('ekle', k.ad).then(s => { uygula(s); toast(`${k.ad} listeye bir kez daha eklendi.`); }).catch(h => toast(h.message || h));
     };
     li.appendChild(b); ul.appendChild(li);
   });
@@ -202,7 +219,7 @@ $('#arama').addEventListener('click', e => { if (e.target.id === 'arama') e.targ
 
 yenile();
 // Başkalarının değişikliklerini görmek için; sürükleme sırasında ya da kayıt beklerken yenilemez.
-setInterval(() => { if (S && !surukle && !bekleyen && !$('#arama').open) yenile(); }, 15000);
+setInterval(() => { if (S && !surukle && !bekleyen && !$('#arama').open) yenile(); }, 10000);
 </script>
 </body>
 </html>
