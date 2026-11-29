@@ -90,6 +90,12 @@
   #sonuc { list-style: none; margin: 10px 0 0; padding: 0; max-height: 300px; overflow-y: auto; }
   #sonuc button { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 0; background: none; color: var(--ink); border-radius: 4px; cursor: pointer; font: 600 14px var(--font-ui); text-align: left; }
   #sonuc button:hover { background: var(--red-soft); }
+  #sonuc .kisiSatir { display: flex; align-items: center; gap: 4px; }
+  #sonuc .kisiSatir > button:first-child { flex: 1; }
+  #sonuc .kisiIslem { flex: none; width: 30px; height: 30px; padding: 0; justify-content: center; color: var(--muted); font-size: 15px; opacity: 0; }
+  #sonuc .kisiSatir:hover .kisiIslem, #sonuc .kisiIslem:focus-visible { opacity: 1; }
+  #sonuc .kisiIslem:hover { background: var(--red); color: #fff; }
+  #sonuc .adGiris { flex: 1; padding: 7px 9px; border-color: var(--red); }
   #sonuc .yeniKisiBtn { margin-top: 6px; border: 2px dashed var(--red); color: #ff5a60; font-weight: 700; }
   .kart.degisti { border-color: var(--red); background: var(--red-soft); }
   .kaydetCubuk { position: fixed; right: 20px; bottom: 16px; display: flex; align-items: center; gap: 10px; background: var(--surface); border: 2px solid var(--kenar); border-radius: 6px; padding: 10px 12px 10px 16px; box-shadow: 4px 4px 0 var(--golge); z-index: 5; }
@@ -395,9 +401,15 @@ function sonuclar() {
   const ul = $('#sonuc'); ul.textContent = '';
   S.kisiler.filter(k => kucuk(k.ad).includes(q)).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')).forEach(k => {
     const li = document.createElement('li'), b = document.createElement('button');
+    li.className = 'kisiSatir';
     b.innerHTML = `<span></span>${gunRozeti(k.ad)}`; b.firstChild.textContent = k.ad;
     b.onclick = () => kartEkle(k.ad);
-    li.appendChild(b); ul.appendChild(li);
+    const ad = document.createElement('button'), sil = document.createElement('button');
+    ad.className = sil.className = 'kisiIslem'; ad.textContent = '✎'; sil.textContent = '×';
+    ad.title = 'Adını değiştir'; sil.title = 'Listeden sil';
+    ad.setAttribute('aria-label', k.ad + ' adını değiştir'); sil.setAttribute('aria-label', k.ad + ' kişisini sil');
+    ad.onclick = () => adDegistirAc(li, k.ad); sil.onclick = () => kisiSilBas(k.ad);
+    li.append(b, ad, sil); ul.appendChild(li);
   });
   if (yazilan && yazilan.length <= 40 && !S.kisiler.some(k => kucuk(k.ad) === q)) {
     const li = document.createElement('li'), b = document.createElement('button');
@@ -406,6 +418,45 @@ function sonuclar() {
     li.appendChild(b); ul.appendChild(li);
   }
 }
+// Kişi adını değiştir / kişiyi sil: listeye ve herkese hemen yansır (kaydedilmemiş yeni kişiyse yalnızca yerelde).
+function adDegistirAc(li, eski) {
+  const inp = document.createElement('input');
+  inp.className = 'adGiris'; inp.maxLength = 40; inp.value = eski; inp.setAttribute('aria-label', eski + ' için yeni ad');
+  li.textContent = ''; li.appendChild(inp); inp.focus(); inp.select();
+  inp.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); adDegistir(eski, inp.value); }
+    if (e.key === 'Escape') { e.preventDefault(); sonuclar(); }
+  });
+}
+function adDegistir(eski, ham) {
+  const yeni = ham.replace(/\s+/g, ' ').trim();
+  if (!yeni || yeni === eski) return sonuclar();
+  if (S.kisiler.some(x => x.ad !== eski && kucuk(x.ad) === kucuk(yeni))) return toast(`${yeni} zaten listede var.`);
+  const yerelKartlar = () => yeniKart.forEach((ad, id) => { if (ad === eski) yeniKart.set(id, yeni); });
+  if (yeniKisi.has(eski)) {
+    yeniKisi.delete(eski); yeniKisi.add(yeni); yerelKartlar();
+    S.kisiler.forEach(x => { if (x.ad === eski) x.ad = yeni; }); S.kartlar.forEach(x => { if (x.ad === eski) x.ad = yeni; });
+    ciz(); return sonuclar();
+  }
+  kayitNo++;
+  sunucu('kisiDuzenle', eski, yeni).then(s => { yerelKartlar(); uygula(s); sonuclar(); toast(`${eski} → ${yeni}`); })
+    .catch(h => { toast('Değiştirilemedi: ' + (h.message || h)); sonuclar(); });
+}
+function kisiSilBas(ad) {
+  const kartlari = S.kartlar.filter(x => x.ad === ad);
+  if (!confirm(`${ad} listeden silinsin mi? ${kartlari.length} kartı da silinecek. Bu geri alınamaz.`)) return;
+  const yerelTemizle = () => kartlari.forEach(x => { degisen.delete(x.id); degisenNot.delete(x.id); yeniKart.delete(x.id); });
+  if (yeniKisi.has(ad)) {
+    yeniKisi.delete(ad); yerelTemizle();
+    S.kisiler = S.kisiler.filter(x => x.ad !== ad); S.kartlar = S.kartlar.filter(x => x.ad !== ad);
+    ciz(); return sonuclar();
+  }
+  kayitNo++;
+  sunucu('kisiSil', ad).then(s => { yerelTemizle(); uygula(s); sonuclar(); toast(`${ad} silindi.`); })
+    .catch(h => toast('Silinemedi: ' + (h.message || h)));
+}
+
 $('#ekleBtn').onclick = () => {
   if (!S) return; $('#aramaInput').value = ''; sonuclar(); $('#arama').showModal(); $('#aramaInput').focus(); };
 $('#aramaInput').oninput = sonuclar;
