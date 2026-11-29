@@ -363,11 +363,16 @@ let yapiSutun = null;
 function isSatiri(is) {
   const li = document.createElement('li');
   li.dataset.id = is.id || '';
-  li.innerHTML = '<input maxlength="40" autocomplete="off"><button class="sil" type="button">×</button>';
-  const inp = li.querySelector('input');
+  li.innerHTML = '<input maxlength="40" autocomplete="off"><button class="sil yukari" type="button" title="Yukarı taşı">↑</button><button class="sil asagi" type="button" title="Aşağı taşı">↓</button><button class="sil kaldir" type="button" title="Görevi sil">×</button>';
+  const inp = li.querySelector('input'), ad = is.ad || 'Yeni görev';
   inp.value = is.ad || ''; inp.placeholder = 'Görev adı'; inp.setAttribute('aria-label', 'Görev adı');
-  li.querySelector('.sil').setAttribute('aria-label', (is.ad || 'Yeni görev') + ' görevini sil');
-  li.querySelector('.sil').onclick = () => li.remove();
+  li.querySelector('.kaldir').setAttribute('aria-label', ad + ' görevini sil');
+  li.querySelector('.yukari').setAttribute('aria-label', ad + ' görevini yukarı taşı');
+  li.querySelector('.asagi').setAttribute('aria-label', ad + ' görevini aşağı taşı');
+  li.querySelector('.kaldir').onclick = () => li.remove();
+  // Sıra, penceredeki sırayla kaydedilir; görev kimlikleri değişmediği için içindeki kişiler görevle birlikte taşınır.
+  li.querySelector('.yukari').onclick = e => { if (li.previousElementSibling) li.parentNode.insertBefore(li, li.previousElementSibling); e.currentTarget.focus(); };
+  li.querySelector('.asagi').onclick = e => { if (li.nextElementSibling) li.parentNode.insertBefore(li.nextElementSibling, li); e.currentTarget.focus(); };
   return li;
 }
 function yapiAc(sut) {
