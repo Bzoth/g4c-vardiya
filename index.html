@@ -90,6 +90,7 @@
   #sonuc { list-style: none; margin: 10px 0 0; padding: 0; max-height: 300px; overflow-y: auto; }
   #sonuc button { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 0; background: none; color: var(--ink); border-radius: 4px; cursor: pointer; font: 600 14px var(--font-ui); text-align: left; }
   #sonuc button:hover { background: var(--red-soft); }
+  #sonuc .yeniKisiBtn { margin-top: 6px; border: 2px dashed var(--red); color: #ff5a60; font-weight: 700; }
   .kart.degisti { border-color: var(--red); background: var(--red-soft); }
   .kaydetCubuk { position: fixed; right: 20px; bottom: 16px; display: flex; align-items: center; gap: 10px; background: var(--surface); border: 2px solid var(--kenar); border-radius: 6px; padding: 10px 12px 10px 16px; box-shadow: 4px 4px 0 var(--golge); z-index: 5; }
   #kaydetBilgi { color: var(--muted); font-weight: 600; }
@@ -142,6 +143,7 @@ let S = null, surukle = null, bekleyen = 0, kayitNo = 0, kaydediliyor = false;
 // Değişiklikler Kaydet'e basılana kadar yalnızca bu tarayıcıda durur.
 const degisen = new Map();   // kart id → kaydedilmemiş yer
 const yeniKart = new Map();  // + ile eklenen, henüz kaydedilmemiş kart id → ad
+const yeniKisi = new Set();  // + aramasından listeye yeni eklenen, henüz kaydedilmemiş kişi adları
 let sunucuYer = new Map();   // son okunan kayıtlı yerler (kart eski yerine dönerse değişiklik sayılmaz)
 const degisenNot = new Map(); // kart id → kaydedilmemiş not ("Yunus - Video Kaydı")
 let sunucuNot = new Map(), duzenleniyor = false;
@@ -165,6 +167,7 @@ function uygula(s) {
   sunucuYer = new Map(s.kartlar.map(k => [k.id, k.yer]));
   sunucuNot = new Map(s.kartlar.map(k => [k.id, k.not || '']));
   yeniKart.forEach((ad, id) => { if (!sunucuYer.has(id)) s.kartlar.push({ id, ad, yer: 'palet', not: '' }); });
+  yeniKisi.forEach(ad => { if (!s.kisiler.some(k => kucuk(k.ad) === kucuk(ad))) s.kisiler.push({ ad, gun: [false, false, false] }); });
   s.kartlar.forEach(k => {
     if (degisen.has(k.id)) k.yer = degisen.get(k.id);
     if (degisenNot.has(k.id)) k.not = degisenNot.get(k.id);
@@ -185,10 +188,11 @@ function cubuk() {
 
 // Yalnızca değişen kartlar gider; aynı anda kaydeden başkalarının değişiklikleri ezilmez.
 function kaydetBas() {
-  const tasimalar = [...degisen], yeni = [...yeniKart], notlar = [...degisenNot];
-  if (kaydediliyor || (!tasimalar.length && !yeni.length && !notlar.length)) return;
+  const tasimalar = [...degisen], yeni = [...yeniKart], notlar = [...degisenNot], kisiler = [...yeniKisi];
+  if (kaydediliyor || (!tasimalar.length && !yeni.length && !notlar.length && !kisiler.length)) return;
   kaydediliyor = true; kayitNo++; cubuk();
-  sunucu('kaydet', { tasimalar, yeni, notlar }).then(({ durum, reddedilen }) => {
+  sunucu('kaydet', { tasimalar, yeni, notlar, yeniKisi: kisiler }).then(({ durum, reddedilen }) => {
+    kisiler.forEach(ad => yeniKisi.delete(ad));
     tasimalar.forEach(([id, yer]) => { if (degisen.get(id) === yer) degisen.delete(id); });  // kayıt sürerken yeniden taşınanlar kalır
     notlar.forEach(([id, not]) => { if (degisenNot.get(id) === not) degisenNot.delete(id); });
     yeni.forEach(([id]) => yeniKart.delete(id));
@@ -200,7 +204,8 @@ function kaydetBas() {
 
 function vazgec() {
   if (!confirm(`${degisiklikSayisi()} kaydedilmemiş değişiklik silinsin mi?`)) return;
-  degisen.clear(); yeniKart.clear(); degisenNot.clear();
+  S.kisiler = S.kisiler.filter(k => !yeniKisi.has(k.ad));
+  degisen.clear(); yeniKart.clear(); degisenNot.clear(); yeniKisi.clear();
   S.kartlar = S.kartlar.filter(k => sunucuYer.has(k.id));
   S.kartlar.forEach(k => { k.yer = sunucuYer.get(k.id); k.not = sunucuNot.get(k.id); });
   ciz();
@@ -378,21 +383,28 @@ function gunGoster(acik) {
 gunGoster(localStorage.getItem('gunlerAcik') === '1');
 $('#gunBtn').onclick = () => gunGoster(!document.body.classList.contains('gunlerAcik'));
 
-// + : tabandan arama
+// + : tabandan arama; aranan isim listede yoksa yeni kişi olarak eklenebilir
+function kartEkle(ad) {
+  $('#arama').close();
+  const id = 'y' + crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+  yeniKart.set(id, ad); S.kartlar.push({ id, ad, yer: 'palet', not: '' }); ciz();
+  toast(`${ad} listeye eklendi. Kaydet'e basmayı unutma.`);
+}
 function sonuclar() {
-  const q = kucuk($('#aramaInput').value.trim());
+  const yazilan = $('#aramaInput').value.replace(/\s+/g, ' ').trim(), q = kucuk(yazilan);
   const ul = $('#sonuc'); ul.textContent = '';
   S.kisiler.filter(k => kucuk(k.ad).includes(q)).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')).forEach(k => {
     const li = document.createElement('li'), b = document.createElement('button');
     b.innerHTML = `<span></span>${gunRozeti(k.ad)}`; b.firstChild.textContent = k.ad;
-    b.onclick = () => {
-      $('#arama').close();
-      const id = 'y' + crypto.randomUUID().replace(/-/g, '').slice(0, 12);
-      yeniKart.set(id, k.ad); S.kartlar.push({ id, ad: k.ad, yer: 'palet', not: '' }); ciz();
-      toast(`${k.ad} listeye eklendi. Kaydet'e basmayı unutma.`);
-    };
+    b.onclick = () => kartEkle(k.ad);
     li.appendChild(b); ul.appendChild(li);
   });
+  if (yazilan && yazilan.length <= 40 && !S.kisiler.some(k => kucuk(k.ad) === q)) {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.className = 'yeniKisiBtn'; b.textContent = `+ "${yazilan}" adında yeni kişi ekle`;
+    b.onclick = () => { yeniKisi.add(yazilan); S.kisiler.push({ ad: yazilan, gun: [false, false, false] }); kartEkle(yazilan); };
+    li.appendChild(b); ul.appendChild(li);
+  }
 }
 $('#ekleBtn').onclick = () => {
   if (!S) return; $('#aramaInput').value = ''; sonuclar(); $('#arama').showModal(); $('#aramaInput').focus(); };
