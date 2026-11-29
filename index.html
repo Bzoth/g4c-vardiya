@@ -44,7 +44,8 @@
   .sutunDuzenle:hover { background: var(--red); border-color: var(--red); color: #fff; }
   .kart .gunler { display: none; }
   body.gunlerAcik .kart .gunler { display: inline-flex; }
-  .aracBtn { margin-left: auto; background: var(--surface-2); border: 2px solid var(--kenar); color: var(--ink); border-radius: 4px; padding: 6px 12px; font: 700 13px var(--font-head); cursor: pointer; }
+  .bar .term { margin-right: auto; }
+  .aracBtn { margin-left: 0; background: var(--surface-2); border: 2px solid var(--kenar); color: var(--ink); border-radius: 4px; padding: 6px 12px; font: 700 13px var(--font-head); cursor: pointer; }
   .aracBtn[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
   #yapiDialog { width: min(420px, 94vw); }
   #yapiDialog h3 { margin: 0 0 12px; font: 800 italic 20px var(--font-head); color: var(--ink); }
@@ -105,6 +106,30 @@
   #kaydetBtn { background: var(--red); color: #fff; border: 2px solid var(--kenar); border-radius: 4px; padding: 7px 18px; font: 800 italic 15px var(--font-head); text-transform: uppercase; cursor: pointer; box-shadow: 2px 2px 0 var(--golge); }
   #kaydetBtn:disabled { background: var(--surface-2); color: var(--off); border-color: var(--line-soft); box-shadow: none; cursor: default; }
   #vazgecBtn { background: var(--surface); border: 2px solid var(--kenar); color: var(--ink); border-radius: 4px; padding: 6px 12px; font: 700 13px var(--font-head); cursor: pointer; }
+  .kart.secili { outline: 3px solid var(--red); outline-offset: 2px; }
+  body.secimVar .is { border-color: var(--kenar); cursor: pointer; }
+  body.secimVar #palet { cursor: pointer; }
+  #secimBilgi { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--red); color: #fff; padding: 9px 14px; border-radius: 4px; font-weight: 700; z-index: 9; box-shadow: 3px 3px 0 var(--golge); max-width: 92vw; text-align: center; }
+  @media (hover: none) {
+    .duzenle, .sutunDuzenle, #sonuc .kisiIslem { opacity: 1; }
+  }
+  @media (max-width: 760px) {
+    body { height: auto; min-height: 100vh; }
+    .bar { height: auto; flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; }
+    .bar .term, .bar .baslik { display: none; }
+    .aracBtn { margin-left: 0; }
+    .bar h1 { margin-right: auto; }
+    .govde { flex-direction: column; }
+    aside { width: 100%; max-height: 40vh; border-right: 0; border-bottom: 2px solid var(--kenar); }
+    #palet { flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+    #palet .kart { max-width: 100%; }
+    main { overflow: visible; grid-template-columns: 1fr; padding: 14px 12px 120px; }
+    .kart { padding: 8px 10px; }
+    .duzenle { width: 28px; height: 28px; }
+    .kaydetCubuk { left: 8px; right: 8px; bottom: 8px; padding: 8px 10px; }
+    #kaydetBilgi { flex: 1; font-size: 13px; }
+    #secimBilgi, #toast { bottom: 76px; }
+  }
   #toast { position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 4px; display: none; z-index: 10; font-weight: 600; box-shadow: 3px 3px 0 var(--red); }
 </style>
 </head>
@@ -112,6 +137,8 @@
 <div class="bar">
   <h1><svg class="bug" viewBox="-0.5 -0.6 10 10" aria-hidden="true"><g fill="#f3f3f1"><rect x="4.15" y="-0.3" width="0.7" height="0.7" transform="rotate(45 4.5 0.05)"/><rect x="1" y="1" width="1" height="1"/><rect x="3" y="1" width="1" height="1"/><rect x="4" y="1" width="1" height="1"/><rect x="5" y="1" width="1" height="1"/><rect x="7" y="1" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="1" y="3" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="1" y="4" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="7" y="7" width="1" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="6" y="8" width="1" height="1"/></g><rect x="2" y="4" width="1" height="1" fill="#e32c33"/><rect x="6" y="4" width="1" height="1" fill="#e32c33"/></svg><span class="logo" aria-label="BUG Zone"><span class="b">bug</span><span class="z">ZONE</span><span class="n">.</span></span><span class="baslik">G4C Vardiya</span></h1>
   <span class="term">4–6 Aralık 2026</span>
+  <button id="waBtn" class="aracBtn" title="Planı WhatsApp'a yapıştırılacak metin olarak kopyala">WhatsApp metni</button>
+  <button id="excelBtn" class="aracBtn" title="Planı Excel dosyası olarak indir">Excel</button>
   <button id="gunBtn" class="aracBtn" aria-pressed="false" title="Kişilerin gelebileceği günleri kartlarda göster">4·5·6 Günler</button>
 </div>
 <div class="govde">
@@ -143,6 +170,7 @@
   <button id="vazgecBtn" hidden>Vazgeç</button>
   <button id="kaydetBtn" disabled title="Kaydet (Ctrl+S)">Kaydet</button>
 </div>
+<div id="secimBilgi" role="status" hidden></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -251,17 +279,57 @@ function kartEl(k) {
     sil.setAttribute('aria-label', k.ad + ' kopya kartını sil');
     sil.addEventListener('click', e => { e.stopPropagation(); kartSil(k); });
   }
+  if (secili && secili.id === k.id) el.classList.add('secili');
+  el.tabIndex = 0;
+  el.setAttribute('aria-label', k.ad + (k.not ? ' - ' + k.not : '') + '. Seçmek için Enter, sonra bir göreve git.');
+  el.addEventListener('click', e => { if (e.target.closest('button, input')) return; e.stopPropagation(); sec(k); });
+  el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); e.stopPropagation(); sec(k); } });
   el.addEventListener('dragstart', e => {
-    surukle = k; e.dataTransfer.setData('text/plain', k.id); e.dataTransfer.effectAllowed = 'move';
-    document.querySelectorAll('.gun').forEach(c => {
-      if (c.dataset.g !== '' && !musait(k.ad, +c.dataset.g)) { c.classList.add('kilitli'); c.querySelector('.kilit').textContent = `🔒 ${k.ad} bu gün gelemiyor`; }
-    });
+    secimiBirak(); surukle = k; e.dataTransfer.setData('text/plain', k.id); e.dataTransfer.effectAllowed = 'move';
+    kilitGoster(k);
   });
-  el.addEventListener('dragend', () => {
-    surukle = null;
-    document.querySelectorAll('.kilitli, .hedef').forEach(c => c.classList.remove('kilitli', 'hedef'));
-  });
+  el.addEventListener('dragend', () => { surukle = null; kilitKaldir(); });
   return el;
+}
+
+function kilitGoster(k) {
+  document.querySelectorAll('.gun').forEach(c => {
+    if (c.dataset.g !== '' && !musait(k.ad, +c.dataset.g)) { c.classList.add('kilitli'); c.querySelector('.kilit').textContent = `🔒 ${k.ad} bu gün gelemiyor`; }
+  });
+}
+function kilitKaldir() { document.querySelectorAll('.kilitli, .hedef').forEach(c => c.classList.remove('kilitli', 'hedef')); }
+
+// Dokun-yerleştir (telefon ve klavye): karta dokun → seçilir; göreve ya da palete dokun → oraya taşınır.
+let secili = null;
+function sec(k) {
+  if (secili && secili.id === k.id) return secimiBirak();
+  secili = k; kilitKaldir(); kilitGoster(k);
+  document.body.classList.add('secimVar');
+  $('#secimBilgi').textContent = `${k.ad} seçildi. Bir göreve ya da listeye dokun (iptal: karta tekrar dokun).`;
+  $('#secimBilgi').hidden = false;
+  ciz();
+}
+function secimiBirak() {
+  if (!secili) return;
+  secili = null; kilitKaldir();
+  document.body.classList.remove('secimVar'); $('#secimBilgi').hidden = true;
+  ciz();
+}
+function yerlestir(el) {
+  if (!secili) return;
+  const g = el.closest('.gun');
+  if (g && g.classList.contains('kilitli')) return toast(`${secili.ad} bu gün gelemiyor.`);
+  const kart = secili; secili = null; kilitKaldir();
+  document.body.classList.remove('secimVar'); $('#secimBilgi').hidden = true;
+  tasiKart(kart, el.dataset.yer);
+}
+function tasiKart(k, yer) {
+  const kart = S.kartlar.find(x => x.id === k.id) || k;  // seçiliyken yenileme geldiyse güncel nesne
+  if (kart.yer !== yer) {
+    kart.yer = yer;
+    if (yer === sunucuYer.get(kart.id)) degisen.delete(kart.id); else degisen.set(kart.id, yer);
+  }
+  ciz();
 }
 
 // Kopya kartı ekrandan kaldırır; Kaydet'e kadar yereldir (kaydedilmemiş + kartıysa doğrudan atılır).
@@ -301,12 +369,10 @@ function hedefYap(el) {
   el.addEventListener('drop', e => {
     e.preventDefault(); el.classList.remove('hedef');
     if (!izinli()) return;
-    const kart = surukle, yer = el.dataset.yer;
-    if (kart.yer === yer) return;
-    kart.yer = yer;
-    if (yer === sunucuYer.get(kart.id)) degisen.delete(kart.id); else degisen.set(kart.id, yer);
-    ciz();
+    tasiKart(surukle, el.dataset.yer);
   });
+  el.addEventListener('click', () => yerlestir(el));
+  el.addEventListener('keydown', e => { if (secili && (e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); yerlestir(el); } });
 }
 
 let panoImza = '';
@@ -323,7 +389,7 @@ function panoKur() {
     btn.onclick = () => yapiAc(sut);
     sut.isler.forEach(is => {
       const b = document.createElement('div');
-      b.className = 'is'; b.dataset.yer = sut.id + '|' + is.id;
+      b.className = 'is'; b.dataset.yer = sut.id + '|' + is.id; b.tabIndex = 0;
       b.innerHTML = `<h4><span></span><small></small></h4><div class="kartlar"></div>`;
       b.querySelector('h4 span').textContent = is.ad;
       hedefYap(b); c.appendChild(b);
@@ -402,6 +468,94 @@ $('#yapiKaydetBtn').onclick = () => {
     etkilenen.forEach(k => { degisen.delete(k.id); });  // silinen göreve yerelde taşınmış kartlar da palete döner
     $('#yapiDialog').close(); uygula(s); toast(`${ad} güncellendi.`);
   }).catch(h => { toast('Kaydedilemedi: ' + (h.message || h)); $('#yapiKaydetBtn').disabled = false; $('#yapiKaydetBtn').textContent = 'Kaydet'; });
+};
+
+// ---------- Dışa aktarma: ekranda görünen plan (kaydedilmemiş değişiklikler dahil)
+const trSira = (a, b) => a.ad.localeCompare(b.ad, 'tr');
+const kartYazi = k => k.ad + (k.not ? ' - ' + k.not : '');
+function planSatirlari() {  // [sütun, görev, kişi, not] — görev sırasıyla, sonra atanmamışlar
+  const satirlar = [];
+  S.sutunlar.forEach(sut => sut.isler.forEach(is => S.kartlar.filter(k => k.yer === sut.id + '|' + is.id).sort(trSira)
+    .forEach(k => satirlar.push([sut.ad, is.ad, k.ad, k.not || '']))));
+  const atanmis = new Set(S.sutunlar.flatMap(sut => sut.isler.map(is => sut.id + '|' + is.id)));
+  S.kartlar.filter(k => !atanmis.has(k.yer)).sort(trSira).forEach(k => satirlar.push(['Atanmamış', '', k.ad, k.not || '']));
+  return satirlar;
+}
+
+// WhatsApp: *kalın* başlıklar, boş görevler atlanır
+function waMetni() {
+  const satirlar = ['*G4C Vardiya*'];
+  S.sutunlar.forEach(sut => {
+    const gorevler = sut.isler.map(is => {
+      const kisiler = S.kartlar.filter(k => k.yer === sut.id + '|' + is.id).sort(trSira).map(kartYazi);
+      return kisiler.length ? `• ${is.ad}: ${kisiler.join(', ')}` : null;
+    }).filter(Boolean);
+    if (gorevler.length) satirlar.push('', `*${sut.ad}*`, ...gorevler);
+  });
+  return satirlar.length > 1 ? satirlar.join('\n') : '';
+}
+async function kopyala(metin) {
+  try { await navigator.clipboard.writeText(metin); return true; } catch (_) {
+    const t = document.createElement('textarea');  // eski mobil tarayıcılar için
+    t.value = metin; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+}
+$('#waBtn').onclick = async () => {
+  if (!S) return;
+  const metin = waMetni();
+  if (!metin) return toast('Henüz kimse bir göreve atanmamış.');
+  const ek = degisiklikSayisi() ? ' (kaydedilmemiş değişiklikler dahil)' : '';
+  toast(await kopyala(metin) ? `Kopyalandı${ek}. WhatsApp'a yapıştırabilirsin.` : 'Kopyalanamadı, tarayıcı izin vermedi.');
+};
+
+// Excel: kütüphanesiz küçük .xlsx (tek sayfa, kalın ve sabit başlık, filtre). Dosya = sıkıştırmasız ZIP.
+const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = b => { let c = 0xFFFFFFFF; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipla(dosyalar) {
+  const enc = new TextEncoder(), parca = [], merkez = []; let ofs = 0, merkezBoy = 0;
+  dosyalar.forEach(([ad, metin]) => {
+    const a = enc.encode(ad), v = enc.encode(metin), c = crc32(v);
+    const y = new DataView(new ArrayBuffer(30));
+    y.setUint32(0, 0x04034b50, true); y.setUint16(4, 20, true); y.setUint16(12, 33, true);  // tarih 1980-01-01
+    y.setUint32(14, c, true); y.setUint32(18, v.length, true); y.setUint32(22, v.length, true); y.setUint16(26, a.length, true);
+    const m = new DataView(new ArrayBuffer(46));
+    m.setUint32(0, 0x02014b50, true); m.setUint16(4, 20, true); m.setUint16(6, 20, true); m.setUint16(14, 33, true);
+    m.setUint32(16, c, true); m.setUint32(20, v.length, true); m.setUint32(24, v.length, true); m.setUint16(28, a.length, true); m.setUint32(42, ofs, true);
+    parca.push(y, a, v); merkez.push(m, a);
+    ofs += 30 + a.length + v.length; merkezBoy += 46 + a.length;
+  });
+  const son = new DataView(new ArrayBuffer(22));
+  son.setUint32(0, 0x06054b50, true); son.setUint16(8, dosyalar.length, true); son.setUint16(10, dosyalar.length, true);
+  son.setUint32(12, merkezBoy, true); son.setUint32(16, ofs, true);
+  return new Blob([...parca, ...merkez, son], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function xlsx(satirlar) {
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const harf = j => String.fromCharCode(65 + j), son = harf(satirlar[0].length - 1) + satirlar.length;
+  const hucreler = satirlar.map((r, i) => `<row r="${i + 1}">` + r.map((v, j) =>
+    `<c r="${harf(j)}${i + 1}" t="inlineStr"${i ? '' : ' s="1"'}><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join('') + '</row>').join('');
+  const gen = satirlar[0].map((_, j) => Math.min(50, Math.max(...satirlar.map(r => String(r[j]).length)) + 3));
+  const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  return zipla([
+    ['[Content_Types].xml', `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['_rels/.rels', `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `${XML}<workbook ${NS} xmlns:r="${R}"><sheets><sheet name="Vardiya" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Vardiya!$A$1:$${son.replace(/(\d+)$/, '$$$1')}</definedName></definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `${XML}<styleSheet ${NS}><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ['xl/worksheets/sheet1.xml', `${XML}<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${gen.map((w, j) => `<col min="${j + 1}" max="${j + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${hucreler}</sheetData><autoFilter ref="A1:${son}"/></worksheet>`],
+  ]);
+}
+$('#excelBtn').onclick = () => {
+  if (!S) return;
+  const blob = xlsx([['Sütun', 'Görev', 'Kişi', 'Not'], ...planSatirlari()]);
+  const a = document.createElement('a'), t = new Date();
+  a.href = URL.createObjectURL(blob);
+  a.download = `G4C_Vardiya_${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}.xlsx`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  if (degisiklikSayisi()) toast('Excel indirildi (kaydedilmemiş değişiklikler dahil).');
 };
 
 // 4·5·6 gün rozetleri yalnızca görünüm; kilit her durumda çalışır. Tercih bu tarayıcıda hatırlanır.
@@ -489,7 +643,10 @@ $('#arama').addEventListener('click', e => { if (e.target.id === 'arama') e.targ
 hedefYap($('#palet'));
 $('#kaydetBtn').onclick = kaydetBas;
 $('#vazgecBtn').onclick = vazgec;
-addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); kaydetBas(); } });
+addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); kaydetBas(); }
+  if (e.key === 'Escape') secimiBirak();
+});
 addEventListener('beforeunload', e => { if (degisiklikSayisi()) { e.preventDefault(); e.returnValue = ''; } });
 
 yenile();
