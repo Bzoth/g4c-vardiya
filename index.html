@@ -77,6 +77,7 @@
   .duzenle { margin-left: auto; width: 22px; height: 22px; flex: none; border: 0; border-radius: 3px; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; cursor: pointer; opacity: 0; }
   .kart:hover .duzenle, .kart:focus-within .duzenle { opacity: 1; }
   .duzenle:hover { background: var(--red); color: #fff; }
+  .kartSil { margin-left: 0; font-size: 16px; }
   .notGiris { width: 150px; min-width: 0; padding: 3px 6px; font: 14px var(--font-ui); background: var(--bg); color: var(--ink); border: 2px solid var(--red); border-radius: 3px; }
   .kart:hover { border-color: var(--muted); box-shadow: 2px 2px 0 var(--red); }
   .kart:active { cursor: grabbing; }
@@ -150,6 +151,7 @@ let S = null, surukle = null, bekleyen = 0, kayitNo = 0, kaydediliyor = false;
 const degisen = new Map();   // kart id → kaydedilmemiş yer
 const yeniKart = new Map();  // + ile eklenen, henüz kaydedilmemiş kart id → ad
 const yeniKisi = new Set();  // + aramasından listeye yeni eklenen, henüz kaydedilmemiş kişi adları
+const silinenKart = new Map(); // kaydedilmemiş kopya kart silmeleri: id → kart (Vazgeç'te geri gelir)
 let sunucuYer = new Map();   // son okunan kayıtlı yerler (kart eski yerine dönerse değişiklik sayılmaz)
 const degisenNot = new Map(); // kart id → kaydedilmemiş not ("Yunus - Video Kaydı")
 let sunucuNot = new Map(), duzenleniyor = false;
@@ -174,6 +176,7 @@ function uygula(s) {
   sunucuNot = new Map(s.kartlar.map(k => [k.id, k.not || '']));
   yeniKart.forEach((ad, id) => { if (!sunucuYer.has(id)) s.kartlar.push({ id, ad, yer: 'palet', not: '' }); });
   yeniKisi.forEach(ad => { if (!s.kisiler.some(k => kucuk(k.ad) === kucuk(ad))) s.kisiler.push({ ad, gun: [false, false, false] }); });
+  s.kartlar = s.kartlar.filter(k => !silinenKart.has(k.id));
   s.kartlar.forEach(k => {
     if (degisen.has(k.id)) k.yer = degisen.get(k.id);
     if (degisenNot.has(k.id)) k.not = degisenNot.get(k.id);
@@ -182,7 +185,7 @@ function uygula(s) {
   if (!duzenleniyor) ciz();  // not yazılırken kutuyu bozma; yazma bitince çizilir
 }
 
-function degisiklikSayisi() { return new Set([...degisen.keys(), ...yeniKart.keys(), ...degisenNot.keys()]).size; }
+function degisiklikSayisi() { return new Set([...degisen.keys(), ...yeniKart.keys(), ...degisenNot.keys(), ...silinenKart.keys()]).size; }
 
 function cubuk() {
   const n = degisiklikSayisi();
@@ -194,11 +197,12 @@ function cubuk() {
 
 // Yalnızca değişen kartlar gider; aynı anda kaydeden başkalarının değişiklikleri ezilmez.
 function kaydetBas() {
-  const tasimalar = [...degisen], yeni = [...yeniKart], notlar = [...degisenNot], kisiler = [...yeniKisi];
-  if (kaydediliyor || (!tasimalar.length && !yeni.length && !notlar.length && !kisiler.length)) return;
+  const tasimalar = [...degisen], yeni = [...yeniKart], notlar = [...degisenNot], kisiler = [...yeniKisi], silinen = [...silinenKart.keys()];
+  if (kaydediliyor || (!tasimalar.length && !yeni.length && !notlar.length && !kisiler.length && !silinen.length)) return;
   kaydediliyor = true; kayitNo++; cubuk();
-  sunucu('kaydet', { tasimalar, yeni, notlar, yeniKisi: kisiler }).then(({ durum, reddedilen }) => {
+  sunucu('kaydet', { tasimalar, yeni, notlar, yeniKisi: kisiler, silinen }).then(({ durum, reddedilen }) => {
     kisiler.forEach(ad => yeniKisi.delete(ad));
+    silinen.forEach(id => silinenKart.delete(id));
     tasimalar.forEach(([id, yer]) => { if (degisen.get(id) === yer) degisen.delete(id); });  // kayıt sürerken yeniden taşınanlar kalır
     notlar.forEach(([id, not]) => { if (degisenNot.get(id) === not) degisenNot.delete(id); });
     yeni.forEach(([id]) => yeniKart.delete(id));
@@ -211,7 +215,8 @@ function kaydetBas() {
 function vazgec() {
   if (!confirm(`${degisiklikSayisi()} kaydedilmemiş değişiklik silinsin mi?`)) return;
   S.kisiler = S.kisiler.filter(k => !yeniKisi.has(k.ad));
-  degisen.clear(); yeniKart.clear(); degisenNot.clear(); yeniKisi.clear();
+  S.kartlar.push(...silinenKart.values());
+  degisen.clear(); yeniKart.clear(); degisenNot.clear(); yeniKisi.clear(); silinenKart.clear();
   S.kartlar = S.kartlar.filter(k => sunucuYer.has(k.id));
   S.kartlar.forEach(k => { k.yer = sunucuYer.get(k.id); k.not = sunucuNot.get(k.id); });
   ciz();
@@ -234,12 +239,18 @@ function gunRozeti(ad) {
 function kartEl(k) {
   const el = document.createElement('div');
   el.className = 'kart' + (degisen.has(k.id) || yeniKart.has(k.id) || degisenNot.has(k.id) ? ' degisti' : ''); el.draggable = true; el.dataset.id = k.id;
-  el.innerHTML = `<span class="ad"></span><span class="not"></span><button class="duzenle" title="Not ekle / düzenle">✎</button>${gunRozeti(k.ad)}`;
+  const kopya = S.kartlar.filter(x => x.ad === k.ad).length > 1;  // son kart silinemez; kişiyi silmek + penceresinden
+  el.innerHTML = `<span class="ad"></span><span class="not"></span><button class="duzenle" title="Not ekle / düzenle">✎</button>${kopya ? '<button class="duzenle kartSil" title="Bu kopya kartı sil">×</button>' : ''}${gunRozeti(k.ad)}`;
   el.firstChild.textContent = k.ad;
   if (k.not) { el.querySelector('.not').textContent = '- ' + k.not; el.title = k.ad + ' - ' + k.not; }
   const btn = el.querySelector('.duzenle');
   btn.setAttribute('aria-label', k.ad + ' için not ekle');
   btn.addEventListener('click', e => { e.stopPropagation(); notDuzenle(el, k); });
+  const sil = el.querySelector('.kartSil');
+  if (sil) {
+    sil.setAttribute('aria-label', k.ad + ' kopya kartını sil');
+    sil.addEventListener('click', e => { e.stopPropagation(); kartSil(k); });
+  }
   el.addEventListener('dragstart', e => {
     surukle = k; e.dataTransfer.setData('text/plain', k.id); e.dataTransfer.effectAllowed = 'move';
     document.querySelectorAll('.gun').forEach(c => {
@@ -253,13 +264,21 @@ function kartEl(k) {
   return el;
 }
 
+// Kopya kartı ekrandan kaldırır; Kaydet'e kadar yereldir (kaydedilmemiş + kartıysa doğrudan atılır).
+function kartSil(k) {
+  degisen.delete(k.id); degisenNot.delete(k.id);
+  if (yeniKart.has(k.id)) yeniKart.delete(k.id); else silinenKart.set(k.id, { ...k, yer: sunucuYer.get(k.id), not: sunucuNot.get(k.id) });
+  S.kartlar = S.kartlar.filter(x => x.id !== k.id);
+  ciz();
+}
+
 // Kartın adının yanına "- not" yazdırır; Enter ya da dışarı tıklama kabul, Esc vazgeç. Kaydet'e kadar yereldir.
 function notDuzenle(el, k) {
   duzenleniyor = true; el.draggable = false;
   const inp = document.createElement('input');
   inp.className = 'notGiris'; inp.maxLength = 60; inp.value = k.not || ''; inp.placeholder = 'ör. Video Kaydı';
   inp.setAttribute('aria-label', k.ad + ' için not');
-  el.querySelector('.not').replaceWith(inp); el.querySelector('.duzenle').hidden = true;
+  el.querySelector('.not').replaceWith(inp); el.querySelectorAll('.duzenle').forEach(b => { b.hidden = true; });
   inp.focus(); inp.select();
   let bitti = false;
   const kapat = kabul => {
@@ -446,7 +465,7 @@ function adDegistir(eski, ham) {
 function kisiSilBas(ad) {
   const kartlari = S.kartlar.filter(x => x.ad === ad);
   if (!confirm(`${ad} listeden silinsin mi? ${kartlari.length} kartı da silinecek. Bu geri alınamaz.`)) return;
-  const yerelTemizle = () => kartlari.forEach(x => { degisen.delete(x.id); degisenNot.delete(x.id); yeniKart.delete(x.id); });
+  const yerelTemizle = () => [...kartlari, ...[...silinenKart.values()].filter(x => x.ad === ad)].forEach(x => { degisen.delete(x.id); degisenNot.delete(x.id); yeniKart.delete(x.id); silinenKart.delete(x.id); });
   if (yeniKisi.has(ad)) {
     yeniKisi.delete(ad); yerelTemizle();
     S.kisiler = S.kisiler.filter(x => x.ad !== ad); S.kartlar = S.kartlar.filter(x => x.ad !== ad);
